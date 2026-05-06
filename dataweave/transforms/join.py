@@ -69,6 +69,15 @@ class JoinTransform(BaseTransform):
         matched_right = set()
 
         for key, left_rows in left_idx.items():
+            if self._is_null_key(key):
+                if how in ("left", "outer"):
+                    for li in left_rows:
+                        merged = self._merge_rows(
+                            left_df.iloc[li], None, right_cols=right_df.columns
+                        )
+                        results.append(merged)
+                continue
+
             if key in right_idx:
                 for li in left_rows:
                     for ri in right_idx[key]:
@@ -87,16 +96,35 @@ class JoinTransform(BaseTransform):
         if how in ("right", "outer"):
             for ri in range(len(right_df)):
                 if ri not in matched_right:
-                    merged = self._merge_rows(
-                        None, right_df.iloc[ri], left_cols=left_df.columns
-                    )
-                    results.append(merged)
+                    row_key = tuple(right_df.iloc[ri][k] for k in right_key) if len(right_key) > 1 else right_df.iloc[ri][right_key[0]]
+                    if self._is_null_key(row_key):
+                        merged = self._merge_rows(
+                            None, right_df.iloc[ri], left_cols=left_df.columns
+                        )
+                        results.append(merged)
+                    else:
+                        merged = self._merge_rows(
+                            None, right_df.iloc[ri], left_cols=left_df.columns
+                        )
+                        results.append(merged)
 
         if not results:
             all_cols = self._combined_columns(left_df.columns, right_df.columns)
             return pd.DataFrame(columns=all_cols)
 
         return pd.DataFrame(results).reset_index(drop=True)
+
+    def _is_null_key(self, key):
+        if key is None:
+            return True
+        if isinstance(key, float) and np.isnan(key):
+            return True
+        if isinstance(key, tuple):
+            return any(
+                v is None or (isinstance(v, float) and np.isnan(v))
+                for v in key
+            )
+        return False
 
     def _build_index(self, df, keys):
         index = {}
