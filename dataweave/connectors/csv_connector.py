@@ -31,12 +31,16 @@ class CsvConnector(BaseConnector):
                 f"CSV file not found: {self.path}", connector_type="csv"
             )
         try:
+            read_encoding = self.encoding
+            if read_encoding == "utf-8":
+                read_encoding = "utf-8-sig"
+
             header = 0 if self.has_header else None
             df = pd.read_csv(
                 self.path,
                 delimiter=self.delimiter,
                 quotechar=self.quotechar,
-                encoding=self.encoding,
+                encoding=read_encoding,
                 header=header,
                 dtype=self.dtypes,
                 na_values=self.na_values,
@@ -76,11 +80,14 @@ class CsvConnector(BaseConnector):
 
     def read_chunked(self, chunk_size=10000):
         try:
+            read_encoding = self.encoding
+            if read_encoding == "utf-8":
+                read_encoding = "utf-8-sig"
             reader = pd.read_csv(
                 self.path,
                 delimiter=self.delimiter,
                 quotechar=self.quotechar,
-                encoding=self.encoding,
+                encoding=read_encoding,
                 header=0 if self.has_header else None,
                 chunksize=chunk_size,
                 na_values=self.na_values,
@@ -102,8 +109,9 @@ class CsvConnector(BaseConnector):
         return max(0, count)
 
     def get_columns(self):
+        read_encoding = "utf-8-sig" if self.encoding == "utf-8" else self.encoding
         df = pd.read_csv(self.path, nrows=0, delimiter=self.delimiter,
-                         encoding=self.encoding)
+                         encoding=read_encoding)
         return list(df.columns)
 
     def validate_connection(self):
