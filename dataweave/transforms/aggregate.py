@@ -1,5 +1,6 @@
 """Aggregate transform for grouping and summarizing data."""
 
+import math
 import logging
 
 import pandas as pd
@@ -79,17 +80,12 @@ class AggregateTransform(BaseTransform):
 
     def _compute_agg(self, series, func):
         if func == AggFunc.SUM:
-            total = 0.0
-            for val in series:
-                total += float(val)
-            return total
+            return math.fsum(float(v) for v in series)
         elif func == AggFunc.AVG:
-            total = 0.0
-            count = 0
-            for val in series:
-                total += float(val)
-                count += 1
-            return total / count if count > 0 else 0.0
+            values = [float(v) for v in series]
+            if not values:
+                return 0.0
+            return math.fsum(values) / len(values)
         elif func == AggFunc.COUNT:
             return len(series)
         elif func == AggFunc.MIN:
