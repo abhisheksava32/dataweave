@@ -56,6 +56,7 @@ class RetryExecutor:
                         attempt, self.policy.max_retries, pipeline_def.name,
                     )
                     pipeline_def.status = PipelineStatus.RETRYING
+                    self._reset_pipeline_state(pipeline_def)
 
                 result = self.executor.execute(pipeline_def)
                 attempt_record["status"] = "success"
@@ -84,6 +85,13 @@ class RetryExecutor:
             attempts=len(self._attempt_history),
             last_error=last_error,
         )
+
+    def _reset_pipeline_state(self, pipeline_def):
+        pipeline_def.status = PipelineStatus.RETRYING
+        for stage in pipeline_def.stages:
+            component = stage.get("component")
+            if component and hasattr(component, "reset"):
+                component.reset()
 
     @property
     def attempt_history(self):
