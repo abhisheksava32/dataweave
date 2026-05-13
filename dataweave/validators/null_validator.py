@@ -67,6 +67,8 @@ class NullValidator(BaseValidator):
             return False
         if pd.isna(value):
             return False
+        if isinstance(value, str) and value.strip().lower() in ("null", "none", ""):
+            return False
         return True
 
     def get_null_counts(self, df):
