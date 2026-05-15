@@ -69,10 +69,14 @@ class ColumnStatistics:
             return float(sorted_data[0])
 
         k = (n - 1) * p / 100.0
-        f = int(k)
-        if f >= n - 1:
-            return float(sorted_data[-1])
-        return float(sorted_data[f])
+        f = int(math.floor(k))
+        c = min(f + 1, n - 1)
+        d = k - f
+
+        if f == c:
+            return float(sorted_data[f])
+
+        return float(sorted_data[f]) + d * (float(sorted_data[c]) - float(sorted_data[f]))
 
     def _datetime_stats(self, series):
         return {
