@@ -87,7 +87,10 @@ class FilterTransform(BaseTransform):
             masks = [cond.evaluate(df) for cond in self.conditions]
             combined = masks[0]
             for mask in masks[1:]:
-                combined = combined & mask
+                if self.logic == "OR":
+                    combined = combined | mask
+                else:
+                    combined = combined & mask
 
             result = df[combined].reset_index(drop=True)
             logger.info("Filter: %d -> %d rows (logic=%s)",
