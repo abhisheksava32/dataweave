@@ -1,7 +1,8 @@
 """Date parsing transform."""
 
+import re
 import logging
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 
 import pandas as pd
 
@@ -9,6 +10,10 @@ from dataweave.transforms.base import BaseTransform
 from dataweave.core.exceptions import TransformError
 
 logger = logging.getLogger(__name__)
+
+_TZ_PATTERN = re.compile(
+    r"^(.*?)([+-])(\d{2}):?(\d{2})$"
+)
 
 
 class DateParseTransform(BaseTransform):
@@ -67,6 +72,10 @@ class DateParseTransform(BaseTransform):
         if not value_str:
             return pd.NaT
 
+        tz_parsed = self._try_parse_with_timezone(value_str)
+        if tz_parsed is not None:
+            return tz_parsed
+
         for fmt in self.formats:
             try:
                 return datetime.strptime(value_str, fmt)
@@ -78,6 +87,39 @@ class DateParseTransform(BaseTransform):
         elif self.errors == "raise":
             raise TransformError(f"Cannot parse date: '{value_str}'")
         return value
+
+    def _try_parse_with_timezone(self, value_str):
+        if value_str.endswith("Z"):
+            base = value_str[:-1]
+            for fmt in ["%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S"]:
+                try:
+                    dt = datetime.strptime(base, fmt)
+                    return dt.replace(tzinfo=timezone.utc)
+                except (ValueError, TypeError):
+                    continue
+            return None
+
+        match = _TZ_PATTERN.match(value_str)
+        if match:
+            base_str = match.group(1)
+            sign = match.group(2)
+            tz_hours = int(match.group(3))
+            tz_minutes = int(match.group(4))
+
+            offset_minutes = tz_hours * 60 + tz_minutes
+            if sign == "-":
+                offset_minutes = -offset_minutes
+            tz = timezone(timedelta(minutes=offset_minutes))
+
+            for fmt in ["%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S",
+                        "%Y-%m-%dT%H:%M", "%Y-%m-%d"]:
+                try:
+                    dt = datetime.strptime(base_str, fmt)
+                    return dt.replace(tzinfo=tz)
+                except (ValueError, TypeError):
+                    continue
+
+        return None
 
     def add_format(self, fmt):
         self.formats.append(fmt)
