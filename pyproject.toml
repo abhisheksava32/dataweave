@@ -4,7 +4,7 @@ build-backend = "setuptools.backends._legacy:_Backend"
 
 [project]
 name = "dataweave"
-version = "0.1.0"
+version = "0.2.0"
 description = "A data pipeline framework for processing, transforming, and validating data"
 readme = "README.md"
 license = {text = "MIT"}
